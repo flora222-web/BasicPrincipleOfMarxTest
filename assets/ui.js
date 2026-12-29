@@ -881,9 +881,9 @@
       '<div class="summary-cell"><b>' + unanswered + '</b><span>未做</span></div>' +
       '</div>' +
       '<div class="summary-actions">' +
+      (wrong > 0 ? '<button type="button" class="btn btn-primary" data-action="summary-retry-wrong">' + ico("refresh") + '重练错题（' + wrong + '）</button>' : "") +
       (unanswered > 0 ? '<button type="button" class="btn btn-secondary" data-action="summary-continue">继续未答 ' + unanswered + ' 题</button>' : "") +
-      '<button type="button" class="btn btn-primary" data-action="summary-again">' + ico("refresh") + '再来一组</button>' +
-      '<button type="button" class="btn btn-secondary" data-action="summary-home">回首页</button>' +
+      '<button type="button" class="btn ' + (wrong === 0 && unanswered === 0 ? "btn-primary" : "btn-secondary") + '" data-action="summary-home">回首页</button>' +
       '</div>' +
       (desc.source === "wrong" ? '<div class="summary-foot"><a href="#/wrong">回到错题本</a></div>' : "") +
       '</section></div></div>';
@@ -1033,8 +1033,7 @@
       '</div>' +
       '<div class="summary-actions">' +
       (unrated > 0 ? '<button type="button" class="btn btn-secondary" data-action="mem-continue">继续未评 ' + unrated + ' 题</button>' : "") +
-      '<button type="button" class="btn btn-primary" data-action="mem-again">' + ico("refresh") + '再来一组</button>' +
-      '<a class="btn btn-secondary" href="#/memorize">回背题设置</a>' +
+      '<a class="btn btn-primary" href="#/memorize">回背题设置</a>' +
       '</div>' +
       (desc.source === "wrong" ? '<div class="summary-foot"><a href="#/wrong">回到错题本</a></div>' : "") +
       '</section></div></div>';
@@ -1966,9 +1965,20 @@
       case "quiz-fav":
         toggleFavCurrent();
         break;
-      case "summary-again": {
-        var sd = UI.session && UI.session.descriptor;
-        if (sd) launchSession(sd);
+      case "summary-retry-wrong": {
+        var sessR = UI.session;
+        if (!sessR) break;
+        var wrongIds = [];
+        sessR.list.forEach(function (q) {
+          var r = sessR.results[q.id];
+          if (r && !r.ok) wrongIds.push(q.id);
+        });
+        if (!wrongIds.length) break;
+        for (var iw = wrongIds.length - 1; iw > 0; iw--) {
+          var jw = Math.floor(Math.random() * (iw + 1));
+          var tw = wrongIds[iw]; wrongIds[iw] = wrongIds[jw]; wrongIds[jw] = tw;
+        }
+        launchSession({ kind: "ids", ids: wrongIds, source: "wrong", mode: "review" });
         break;
       }
       case "summary-home":
@@ -1997,11 +2007,6 @@
       case "mem-next":
         memNext();
         break;
-      case "mem-again": {
-        var md = UI.mem && UI.mem.descriptor;
-        if (md) launchMemorize(md);
-        break;
-      }
       case "mem-continue": {
         var ms = UI.mem;
         if (!ms) break;
